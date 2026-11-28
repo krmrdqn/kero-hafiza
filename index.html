@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b3f"><title>Kero Hafıza</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(160deg,#101b3f,#243b75);font-family:system-ui,Arial;color:#fff;padding:20px 16px 35px}
+main{max-width:480px;margin:auto}.brand{text-align:center;font-weight:900;font-size:30px;letter-spacing:1px;margin:12px 0 3px}.tag{text-align:center;color:#c7d6ff;margin:0 0 22px}
+.stats{display:flex;gap:10px;margin-bottom:17px}.stat{flex:1;text-align:center;background:#ffffff15;border:1px solid #ffffff22;border-radius:15px;padding:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#d6e0ff}
+.panel{background:#ffffff12;border:1px solid #ffffff25;border-radius:20px;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{border:0;border-radius:15px;aspect-ratio:1;background:#dce7ff;color:#15234b;font-size:clamp(25px,8vw,38px);font-weight:800;box-shadow:0 4px 0 #9eb5e8;display:grid;place-items:center;touch-action:manipulation}
+.card.hidden{background:linear-gradient(145deg,#4778df,#294da5);color:white;font-size:27px}
+.card.done{background:#a9edcb;box-shadow:0 4px 0 #62bb8d}
+.actions{display:flex;gap:10px;margin-top:16px}.btn{flex:1;border:0;border-radius:13px;padding:14px;font-size:15px;font-weight:800;background:#ffcf5a;color:#342500}.btn.secondary{background:#ffffff20;color:white;border:1px solid #ffffff35}
+#message{text-align:center;min-height:28px;margin:14px 0 0;color:#e6edff;font-weight:650}.hint{text-align:center;color:#c7d6ff;font-size:12px;line-height:1.5;margin:17px 4px 0}
+select{background:#fff;color:#17264f;border:0;border-radius:9px;padding:8px;font-weight:700}
+</style>
+</head>
+<body><main>
+<div class="brand">KERO HAFIZA</div><p class="tag">Hafızanı sına, eşleri bul! 🧠</p>
+<div class="stats">
+ <div class="stat"><strong id="moves">0</strong><span>Hamle</span></div>
+ <div class="stat"><strong id="pairs">0/8</strong><span>Eşleşme</span></div>
+ <div class="stat"><strong id="time">00:00</strong><span>Süre</span></div>
+</div>
+<div class="panel">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+  <b>Seviye</b><select id="level"><option value="8">Kolay · 8 çift</option><option value="10">Orta · 10 çift</option><option value="12">Zor · 12 çift</option></select>
+ </div>
+ <div class="grid" id="grid"></div>
+ <div id="message">Başlamak için “Oyuna başla” düğmesine bas.</div>
+ <div class="actions"><button class="btn" id="start">Oyuna başla</button><button class="btn secondary" id="restart">Yenile</button></div>
+</div>
+<p class="hint">Kartları sırayla aç ve aynı sembolleri eşleştir. En az hamleyle ve en kısa sürede tamamlamaya çalış!</p>
+</main>
+<script>
+const icons=["🍎","🚗","⭐","🐱","🎈","🍀","⚽","🌙","🎁","🦋","🍉","🎧"];
+let deck=[],first=null,lock=false,moves=0,pairs=0,seconds=0,tick=null,active=false;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function clock(){seconds++;$("time").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")}
+function begin(){
+ clearInterval(tick);let n=Number($("level").value);deck=shuffle([...icons.slice(0,n),...icons.slice(0,n)]);
+ first=null;lock=false;moves=0;pairs=0;seconds=0;active=true;
+ $("moves").textContent="0";$("pairs").textContent=`0/${n}`;$("time").textContent="00:00";$("message").textContent="Kartların eşlerini bul!";
+ $("grid").innerHTML="";
+ deck.forEach((v,i)=>{let b=document.createElement("button");b.className="card hidden";b.textContent="?";b.setAttribute("aria-label","Kapalı kart");b.onclick=()=>flip(i,b);$("grid").appendChild(b)});
+ tick=setInterval(clock,1000);
+}
+function flip(i,b){
+ if(!active||lock||b.classList.contains("done")||b===first)return;
+ b.classList.remove("hidden");b.textContent=deck[i];
+ if(!first){first=b;return}
+ moves++;$("moves").textContent=moves;
+ if(first.textContent===b.textContent){
+  first.classList.add("done");b.classList.add("done");first.disabled=true;b.disabled=true;first=null;pairs++;
+  $("pairs").textContent=`${pairs}/${deck.length/2}`;
+  if(pairs===deck.length/2){active=false;clearInterval(tick);$("message").textContent=`Tebrikler! ${moves} hamlede tamamladın. 🎉`}
+ }else{
+  lock=true;let old=first;setTimeout(()=>{old.classList.add("hidden");old.textContent="?";b.classList.add("hidden");b.textContent="?";first=null;lock=false},750)
+ }
+}
+$("start").onclick=begin;$("restart").onclick=begin;$("level").onchange=()=>{if(active)begin()};
+begin();
+</script></body></html>
